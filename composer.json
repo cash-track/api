@@ -48,7 +48,7 @@
         "symfony/mailer": "^6.4",
         "symfony/property-access": "^7.1",
         "symfony/property-info": "^7.1",
-        "symfony/serializer": "^7.1",
+        "symfony/serializer": "^7.4.25",
         "web-auth/webauthn-lib": "^5.3.17"
     },
     "require-dev": {
