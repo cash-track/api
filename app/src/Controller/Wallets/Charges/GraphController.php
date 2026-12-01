@@ -6,7 +6,6 @@ namespace App\Controller\Wallets\Charges;
 
 use App\Controller\Wallets\Controller;
 use App\Database\Wallet;
-use App\Exception\ClientErrorException;
 use App\Repository\ChargeRepository;
 use App\Repository\TagRepository;
 use App\Repository\WalletRepository;
@@ -56,14 +55,8 @@ final class GraphController extends Controller
         $graph->groupBy($input->query('group-by'));
         $graph->groupByTags($this->fetchFilteredTagIDs($input));
 
-        try {
-            $data = $graph->getGraph(wallet: $wallet);
-        } catch (ClientErrorException $exception) {
-            return $this->response->json(['message' => $exception->getMessage()], 400);
-        }
-
         return $this->response->json([
-            'data' => $data,
+            'data' => $graph->getGraph(wallet: $wallet),
         ]);
     }
 

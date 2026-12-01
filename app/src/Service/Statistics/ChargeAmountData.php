@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace App\Service\Statistics;
 
-use App\Exception\ClientErrorException;
 use App\Service\Filter\Filter;
 use App\Service\Filter\FilterType;
-use Spiral\Translator\Traits\TranslatorTrait;
 
 final class ChargeAmountData
 {
@@ -15,7 +13,6 @@ final class ChargeAmountData
      * @use Filter<\App\Database\Charge>
      */
     use Filter;
-    use TranslatorTrait;
 
     // Each cell is one date (or date × tag) entry, ~0.5 KB in memory.
     // ponytail: whole graph is built in memory, stream buckets when bigger ranges are needed.
@@ -66,8 +63,11 @@ final class ChargeAmountData
         $to = (new \DateTimeImmutable())->setTimestamp($to);
         $interval = $this->grouping->getDateInterval();
 
-        if ($this->grouping->countBuckets($from, $to) * max(1, count($this->tagIds)) > self::MAX_CELLS) {
-            throw new ClientErrorException($this->say('graph_range_too_large'));
+        // Keep the latest buckets that fit the cap.
+        $maxBuckets = max(1, intdiv(self::MAX_CELLS, max(1, count($this->tagIds))));
+        if ($this->grouping->countBuckets($from, $to) > $maxBuckets) {
+            $from = $this->grouping->createRangeDateByDateAndFilterType($to, FilterType::ByDateFrom)
+                ->modify(sprintf('-%d %s', $maxBuckets - 1, $this->grouping->value));
         }
 
         $result = [];

@@ -170,6 +170,4 @@ return [
     'passkey_init_exception' => 'Unable to initiate passkey creation. Please try again later.',
     'passkey_store_exception' => 'Unable to store passkey. Please try again later.',
     'passkey_delete_exception' => 'Unable to delete passkey. Please try again later.',
-
-    'graph_range_too_large' => 'Date range is too large for this grouping. Narrow the range or group by a longer period.',
 ];
