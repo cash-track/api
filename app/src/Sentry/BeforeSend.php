@@ -17,7 +17,7 @@ use Sentry\EventHint;
 final class BeforeSend
 {
     // EnvironmentCollector sends the whole env as the `environment` extra.
-    private const array SECRET_ENV_KEYS = ['ENCRYPTER_KEY', 'DB_ENCRYPTER_KEY', 'S3_KEY'];
+    private const string SECRET_ENV_PATTERN = '/(^|_)(KEY|SECRET|PASSWORD|PASS|PWD|TOKEN|DSN|CREDENTIALS?)$/i';
 
     /** @var \WeakMap<\Throwable, true> */
     private \WeakMap $sent;
@@ -64,9 +64,11 @@ final class BeforeSend
 
         $extra = $event->getExtra();
         if (is_array($extra['environment'] ?? null)) {
-            foreach (self::SECRET_ENV_KEYS as $key) {
-                unset($extra['environment'][$key]);
-            }
+            $extra['environment'] = array_filter(
+                $extra['environment'],
+                static fn (int|string $key): bool => preg_match(self::SECRET_ENV_PATTERN, (string) $key) !== 1,
+                ARRAY_FILTER_USE_KEY,
+            );
             $event->setExtra($extra);
         }
 
