@@ -28,13 +28,23 @@ class ChargeAmountDataTest extends TestCase
         $this->assertEmpty($instance->format());
     }
 
-    public function testFilterIgnoresDatesOutsideSupportedWindow(): void
+    public function testFilterIgnoresImpossibleDates(): void
     {
         $instance = new ChargeAmountData(Group::ByDay);
-        $instance->filter(['date-from' => '0002-01-01', 'date-to' => '2100-06-01']);
-        $instance->setIncome([['date' => '2024-01-01', 'total' => 1], ['date' => '2024-01-03', 'total' => 2]]);
+        $instance->filter(['date-from' => '2024-02-31', 'date-to' => '2024-01-03']);
+        $instance->setIncome([['date' => '2024-01-01', 'total' => 1]]);
 
         $this->assertCount(3, $instance->format());
+    }
+
+    public function testFormatRejectsAncientDateFrom(): void
+    {
+        $instance = new ChargeAmountData(Group::ByMonth);
+        $instance->filter(['date-from' => '0002-01-01', 'date-to' => '2024-12-31']);
+
+        $this->expectException(ClientErrorException::class);
+
+        $instance->format();
     }
 
     public function testFormatRejectsTooManyBuckets(): void
