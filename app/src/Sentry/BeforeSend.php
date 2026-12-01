@@ -11,11 +11,14 @@ use Sentry\EventHint;
 
 /**
  * Tags events with the OTel trace id and a Tempo link; strips request bodies, cookies,
- * stack frame arguments and the gateway's renamed Cloudflare headers. Sends each exception
- * instance once.
+ * stack frame arguments, secret env values and the gateway's renamed Cloudflare headers.
+ * Sends each exception instance once.
  */
 final class BeforeSend
 {
+    // EnvironmentCollector sends the whole env as the `environment` extra.
+    private const string SECRET_ENV_PATTERN = '/(^|_)(KEY|SECRET|PASSWORD|PASS|PWD|TOKEN|DSN|CREDENTIALS?)$/i';
+
     /** @var \WeakMap<\Throwable, true> */
     private \WeakMap $sent;
 
@@ -58,6 +61,16 @@ final class BeforeSend
         }
 
         $event->setRequest($request);
+
+        $extra = $event->getExtra();
+        if (is_array($extra['environment'] ?? null)) {
+            $extra['environment'] = array_filter(
+                $extra['environment'],
+                static fn (int|string $key): bool => preg_match(self::SECRET_ENV_PATTERN, (string) $key) !== 1,
+                ARRAY_FILTER_USE_KEY,
+            );
+            $event->setExtra($extra);
+        }
 
         // Frame args can carry passwords, tokens and emails (zend.exception_ignore_args is Off).
         $stacktraces = [$event->getStacktrace()];

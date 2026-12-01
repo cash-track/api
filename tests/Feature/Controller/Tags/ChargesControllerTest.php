@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Controller\Tags;
 
 use App\Database\Charge;
+use App\Service\Statistics\ChargeAmountData;
 use Doctrine\Common\Collections\ArrayCollection;
 use Tests\DatabaseTransaction;
 use Tests\Factories\ChargeFactory;
@@ -455,6 +456,24 @@ class ChargesControllerTest extends TestCase implements DatabaseTransaction
         $response = $this->withAuth($auth)->get("/v1/tags/{$tag->id}/charges/graph");
 
         $response->assertNotFound();
+    }
+
+    public function testGraphKeepsLatestBucketsOfTooLargeRange(): void
+    {
+        $auth = $this->makeAuth($user = $this->userFactory->create());
+        $tag = $this->tagFactory->forUser($user)->create();
+
+        $response = $this->withAuth($auth)->get("/v1/tags/{$tag->id}/charges/graph", [
+            'date-from' => '1970-01-01',
+            'date-to' => '2099-12-31',
+            'group-by' => 'day',
+        ]);
+
+        $response->assertOk();
+
+        $data = $this->getJsonResponseBody($response)['data'];
+        $this->assertCount(ChargeAmountData::MAX_CELLS, $data);
+        $this->assertSame('2099-12-31', end($data)['date']);
     }
 
     public function testGraphOfNoChargesWithTag(): void

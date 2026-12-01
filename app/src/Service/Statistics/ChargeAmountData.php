@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Service\Statistics;
 
 use App\Service\Filter\Filter;
@@ -11,6 +13,10 @@ final class ChargeAmountData
      * @use Filter<\App\Database\Charge>
      */
     use Filter;
+
+    // Each cell is one date (or date × tag) entry, ~0.5 KB in memory.
+    // ponytail: whole graph is built in memory, stream buckets when bigger ranges are needed.
+    public const int MAX_CELLS = 20000;
 
     protected array $income = [];
 
@@ -56,6 +62,13 @@ final class ChargeAmountData
         $from = (new \DateTimeImmutable())->setTimestamp($from);
         $to = (new \DateTimeImmutable())->setTimestamp($to);
         $interval = $this->grouping->getDateInterval();
+
+        // Keep the latest buckets that fit the cap.
+        $maxBuckets = max(1, intdiv(self::MAX_CELLS, max(1, count($this->tagIds))));
+        if ($this->grouping->countBuckets($from, $to) > $maxBuckets) {
+            $from = $this->grouping->createRangeDateByDateAndFilterType($to, FilterType::ByDateFrom)
+                ->modify(sprintf('-%d %s', $maxBuckets - 1, $this->grouping->value));
+        }
 
         $result = [];
 

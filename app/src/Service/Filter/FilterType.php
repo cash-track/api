@@ -48,6 +48,10 @@ enum FilterType: string {
                 } catch (\Throwable) {
                     return false;
                 }
+                // Impossible dates (2022-02-31) only warn and silently roll over.
+                if (\DateTimeImmutable::getLastErrors() !== false) {
+                    return false;
+                }
                 break;
             case self::ByChargeType:
                 if (! array_key_exists($value, self::CHARGE_TYPES)) {

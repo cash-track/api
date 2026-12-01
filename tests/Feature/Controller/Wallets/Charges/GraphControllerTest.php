@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Controller\Wallets\Charges;
 
 use App\Database\Charge;
+use App\Service\Statistics\ChargeAmountData;
 use Tests\DatabaseTransaction;
 use Tests\Factories\ChargeFactory;
 use Tests\Factories\TagFactory;
@@ -63,6 +64,24 @@ class GraphControllerTest extends TestCase implements DatabaseTransaction
         $response = $this->withAuth($auth)->get("/v1/wallets/{$wallet->id}/charges/graph/amount");
 
         $response->assertNotFound();
+    }
+
+    public function testAmountKeepsLatestBucketsOfTooLargeRange(): void
+    {
+        $auth = $this->makeAuth($user = $this->userFactory->create());
+        $wallet = $this->walletFactory->forUser($user)->create();
+
+        $response = $this->withAuth($auth)->get("/v1/wallets/{$wallet->id}/charges/graph/amount", [
+            'date-from' => '1970-01-01',
+            'date-to' => '2099-12-31',
+            'group-by' => 'day',
+        ]);
+
+        $response->assertOk();
+
+        $data = $this->getJsonResponseBody($response)['data'];
+        $this->assertCount(ChargeAmountData::MAX_CELLS, $data);
+        $this->assertSame('2099-12-31', end($data)['date']);
     }
 
     public function testAmountOfNoChargesWithWallet(): void

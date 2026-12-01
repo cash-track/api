@@ -149,4 +149,34 @@ class BeforeSendTest extends TestCase
 
         $this->assertSame([], $event?->getFingerprint());
     }
+
+    public function testStripsSecretEnvironmentKeysByPattern(): void
+    {
+        $event = Event::createEvent();
+        $event->setExtra([
+            'environment' => [
+                'ENCRYPTER_KEY' => 'synthetic',
+                'DB_ENCRYPTER_KEY' => 'synthetic',
+                'S3_KEY' => 'synthetic',
+                'S3_SECRET' => 'synthetic',
+                'DB_PASSWORD' => 'synthetic',
+                'JWT_PRIVATE_KEY' => 'synthetic',
+                'GOOGLE_API_CLIENT_SECRET' => 'synthetic',
+                'API_TOKEN' => 'synthetic',
+                'APP_ENV' => 'production',
+                'AUTH_PASSKEY_TIMEOUT' => '60',
+                'FIREBASE_TOKEN_URI' => 'https://example.test/token',
+            ],
+            'headers' => ['User-Agent' => ['test-agent']],
+        ]);
+
+        $extra = (new BeforeSend())($event)?->getExtra() ?? [];
+
+        $this->assertSame([
+            'APP_ENV' => 'production',
+            'AUTH_PASSKEY_TIMEOUT' => '60',
+            'FIREBASE_TOKEN_URI' => 'https://example.test/token',
+        ], $extra['environment']);
+        $this->assertSame(['User-Agent' => ['test-agent']], $extra['headers']);
+    }
 }
