@@ -1,9 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Service\Statistics;
 
+use App\Exception\ClientErrorException;
 use App\Service\Filter\Filter;
 use App\Service\Filter\FilterType;
+use Spiral\Translator\Traits\TranslatorTrait;
 
 final class ChargeAmountData
 {
@@ -11,6 +15,11 @@ final class ChargeAmountData
      * @use Filter<\App\Database\Charge>
      */
     use Filter;
+    use TranslatorTrait;
+
+    // Each cell is one date (or date × tag) entry, ~0.5 KB in memory.
+    // ponytail: whole graph is built in memory, stream buckets when bigger ranges are needed.
+    public const int MAX_CELLS = 20000;
 
     protected array $income = [];
 
@@ -56,6 +65,10 @@ final class ChargeAmountData
         $from = (new \DateTimeImmutable())->setTimestamp($from);
         $to = (new \DateTimeImmutable())->setTimestamp($to);
         $interval = $this->grouping->getDateInterval();
+
+        if ($this->grouping->countBuckets($from, $to) * max(1, count($this->tagIds)) > self::MAX_CELLS) {
+            throw new ClientErrorException($this->say('graph_range_too_large'));
+        }
 
         $result = [];
 

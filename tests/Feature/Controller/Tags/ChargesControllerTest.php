@@ -457,6 +457,21 @@ class ChargesControllerTest extends TestCase implements DatabaseTransaction
         $response->assertNotFound();
     }
 
+    public function testGraphRejectsTooLargeRange(): void
+    {
+        $auth = $this->makeAuth($user = $this->userFactory->create());
+        $tag = $this->tagFactory->forUser($user)->create();
+
+        $response = $this->withAuth($auth)->get("/v1/tags/{$tag->id}/charges/graph", [
+            'date-from' => '1970-01-01',
+            'date-to' => '2099-12-31',
+            'group-by' => 'day',
+        ]);
+
+        $response->assertStatus(400);
+        $this->assertArrayHasKey('message', $this->getJsonResponseBody($response));
+    }
+
     public function testGraphOfNoChargesWithTag(): void
     {
         $auth = $this->makeAuth($user = $this->userFactory->create());

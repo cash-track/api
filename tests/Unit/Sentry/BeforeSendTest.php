@@ -149,4 +149,23 @@ class BeforeSendTest extends TestCase
 
         $this->assertSame([], $event?->getFingerprint());
     }
+
+    public function testStripsOnlySecretEnvironmentKeys(): void
+    {
+        $event = Event::createEvent();
+        $event->setExtra([
+            'environment' => [
+                'ENCRYPTER_KEY' => 'synthetic-1',
+                'DB_ENCRYPTER_KEY' => 'synthetic-2',
+                'S3_KEY' => 'synthetic-3',
+                'APP_ENV' => 'production',
+            ],
+            'headers' => ['User-Agent' => ['test-agent']],
+        ]);
+
+        $extra = (new BeforeSend())($event)?->getExtra() ?? [];
+
+        $this->assertSame(['APP_ENV' => 'production'], $extra['environment']);
+        $this->assertSame(['User-Agent' => ['test-agent']], $extra['headers']);
+    }
 }

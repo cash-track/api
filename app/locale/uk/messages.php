@@ -210,4 +210,6 @@ return [
     'Array is not associative'                                 => 'Масив не є асоціативним',
     'Unexpected array value'                                   => 'Неочікуване значення масиву',
     'The condition `{name}` was not met.'                      => 'Умова `{name}` не виконалась.',
+
+    'graph_range_too_large' => 'Діапазон дат завеликий для такого групування. Звузьте діапазон або оберіть більший період групування.',
 ];

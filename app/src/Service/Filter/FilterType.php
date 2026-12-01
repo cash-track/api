@@ -18,6 +18,10 @@ enum FilterType: string {
     const string CHARGE_TYPE_INCOME = 'income';
     const string CHARGE_TYPE_EXPENSE = 'expense';
 
+    // Outside this window the filter is dropped (an ancient date-from used to build millions of graph buckets).
+    const string MIN_DATE = '1970-01-01';
+    const string MAX_DATE = '2100-01-01';
+
     const array CHARGE_TYPES = [
         self::CHARGE_TYPE_INCOME => Charge::TYPE_INCOME,
         self::CHARGE_TYPE_EXPENSE => Charge::TYPE_EXPENSE,
@@ -44,8 +48,11 @@ enum FilterType: string {
             case self::ByDateFrom:
             case self::ByDateTo:
                 try {
-                    new \DateTimeImmutable($value);
+                    $date = new \DateTimeImmutable($value);
                 } catch (\Throwable) {
+                    return false;
+                }
+                if ($date < new \DateTimeImmutable(self::MIN_DATE) || $date >= new \DateTimeImmutable(self::MAX_DATE)) {
                     return false;
                 }
                 break;

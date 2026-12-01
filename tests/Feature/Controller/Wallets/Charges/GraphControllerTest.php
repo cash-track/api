@@ -65,6 +65,21 @@ class GraphControllerTest extends TestCase implements DatabaseTransaction
         $response->assertNotFound();
     }
 
+    public function testAmountRejectsTooLargeRange(): void
+    {
+        $auth = $this->makeAuth($user = $this->userFactory->create());
+        $wallet = $this->walletFactory->forUser($user)->create();
+
+        $response = $this->withAuth($auth)->get("/v1/wallets/{$wallet->id}/charges/graph/amount", [
+            'date-from' => '1970-01-01',
+            'date-to' => '2099-12-31',
+            'group-by' => 'day',
+        ]);
+
+        $response->assertStatus(400);
+        $this->assertArrayHasKey('message', $this->getJsonResponseBody($response));
+    }
+
     public function testAmountOfNoChargesWithWallet(): void
     {
         $auth = $this->makeAuth($user = $this->userFactory->create());

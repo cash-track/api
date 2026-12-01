@@ -32,6 +32,23 @@ enum Group: string {
         };
     }
 
+    /**
+     * Number of buckets from $from to $to inclusive.
+     */
+    public function countBuckets(\DateTimeImmutable $from, \DateTimeImmutable $to): int
+    {
+        $diff = $from->diff($to);
+        if ($diff->invert === 1) {
+            return 0;
+        }
+
+        return 1 + match ($this) {
+            self::ByDay => (int) $diff->days,
+            self::ByMonth => $diff->y * 12 + $diff->m,
+            self::ByYear => $diff->y,
+        };
+    }
+
     public function getQueryFragment(string $column = 'created_at', string $alias = 'date'): Fragment
     {
         return new Fragment("DATE_FORMAT({$column}, '{$this->format()}') AS {$alias}");

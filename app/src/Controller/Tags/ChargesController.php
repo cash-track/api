@@ -8,6 +8,7 @@ use App\Controller\AuthAwareController;
 use App\Database\Charge;
 use App\Database\Tag;
 use App\Database\Wallet;
+use App\Exception\ClientErrorException;
 use App\Repository\ChargeRepository;
 use App\Repository\TagRepository;
 use App\Repository\UserRepository;
@@ -89,8 +90,14 @@ final class ChargesController extends AuthAwareController
         $graph->filter($input->query->fetch(['date-from', 'date-to']));
         $graph->groupBy($input->query('group-by'));
 
+        try {
+            $data = $graph->getGraph(tag: $tag);
+        } catch (ClientErrorException $exception) {
+            return $this->response->json(['message' => $exception->getMessage()], 400);
+        }
+
         return $this->response->json([
-            'data' => $graph->getGraph(tag: $tag),
+            'data' => $data,
         ]);
     }
 }
