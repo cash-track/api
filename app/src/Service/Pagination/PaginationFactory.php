@@ -11,9 +11,8 @@ declare(strict_types=1);
 
 namespace App\Service\Pagination;
 
-use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Spiral\Core\Exception\ScopeException;
+use Spiral\Core\Attribute\Proxy;
 use Spiral\Core\FactoryInterface;
 
 /**
@@ -21,8 +20,13 @@ use Spiral\Core\FactoryInterface;
  */
 final class PaginationFactory implements PaginationProviderInterface
 {
+    /**
+     * Proxy resolves the request from the active http-request scope on each call.
+     *
+     * @psalm-suppress InternalClass
+     */
     public function __construct(
-        private readonly ContainerInterface $container,
+        #[Proxy] private readonly ServerRequestInterface $request,
         private readonly FactoryInterface $factory,
     ) {
     }
@@ -33,20 +37,14 @@ final class PaginationFactory implements PaginationProviderInterface
      * @param string $parameter
      * @param int $limit
      * @return \App\Service\Pagination\PaginatorInterface
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
      */
     #[\Override]
     public function createPaginator(string $parameter = 'page', int $limit = 25): PaginatorInterface
     {
-        if (!$this->container->has(ServerRequestInterface::class)) {
-            throw new ScopeException('Unable to create paginator, no request scope found');
-        }
-
         /**
          * @var array $query
          */
-        $query = $this->container->get(ServerRequestInterface::class)->getQueryParams();
+        $query = $this->request->getQueryParams();
 
         // Getting page number
         $page = 0;
